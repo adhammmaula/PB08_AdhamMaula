@@ -11,9 +11,7 @@ Proyek Ujian Tengah Semester (UTS) Mata Kuliah **Pemrograman Bergerak** (3 SKS) 
 * **Digit Terakhir NIM:** 1
 * **Topik UTS:** Topik B — Agenda Tugas Kuliah (Aplikasi Pencatatan Tugas Kuliah)
 * **Repositori GitHub:** [https://github.com/adhammmaula/PB08_AdhamMaula](https://github.com/adhammmaula/PB08_AdhamMaula)
-* **Tautan Video Penjelasan & Demonstrasi:** `(https://drive.google.com/drive/folders/1d5ZPE4mvcvTrm3asJ-sQB9_Kf5cjARU2?usp=sharing)`
 
----
 
 ## Deskripsi Aplikasi
 
