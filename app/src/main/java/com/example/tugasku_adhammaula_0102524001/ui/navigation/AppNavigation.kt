@@ -9,13 +9,36 @@ import androidx.navigation.navArgument
 import com.example.tugasku_adhammaula_0102524001.ui.screens.DaftarTugasScreen
 import com.example.tugasku_adhammaula_0102524001.ui.screens.DetailTugasScreen
 import com.example.tugasku_adhammaula_0102524001.ui.screens.FormTugasScreen
+import com.example.tugasku_adhammaula_0102524001.ui.screens.PostDetailScreen
+import com.example.tugasku_adhammaula_0102524001.ui.screens.PostListScreen
 import com.example.tugasku_adhammaula_0102524001.ui.viewmodel.TugasViewModel
 
 @Composable
 fun AppNavigation(viewModel: TugasViewModel) {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = "daftar") {
+    NavHost(navController = navController, startDestination = "posts") {
+        // --- Fitur REST API Pertemuan 8 (Start Destination) ---
+        composable("posts") {
+            PostListScreen(
+                onPostClick = { postId ->
+                    navController.navigate("post_detail/$postId")
+                }
+            )
+        }
+
+        composable(
+            route = "post_detail/{postId}",
+            arguments = listOf(navArgument("postId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val postId = backStackEntry.arguments?.getInt("postId") ?: 1
+            PostDetailScreen(
+                postId = postId,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // --- Fitur TugasKu (Base Project Sebelumnya) ---
         composable("daftar") {
             DaftarTugasScreen(
                 viewModel = viewModel,
