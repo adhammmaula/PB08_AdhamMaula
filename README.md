@@ -53,3 +53,11 @@ com.example.tugasku_adhammaula_0102524001
 │   └── viewmodel
 │       └── PostViewModel.kt          # Pengelolaan StateFlow UI State dan coroutine network call
 └── MainActivity.kt                   # Entry point utama aplikasi
+
+Dalam pengerjaan tugas ini, saya menggunakan bantuan tool AI Google Gemini sebagai asisten pendamping teknis pada bagian berikut:
+
+Perancangan Arsitektur & Konfigurasi Dependensi: Membantu menyusun konfigurasi Retrofit, Gson Converter, dan OkHttp Logging Interceptor pada libs.versions.toml dan build.gradle.kts.
+
+Penyusunan Kerangka Data Layer & State Management: Membantu menyusun struktur PostDto, PostApiService, RetrofitClient, PostRepository, serta manajemen StateFlow (Loading, Success, Empty, Error) pada PostViewModel.
+
+Penyusunan Antarmuka Compose & Dokumentasi: Membantu menyusun kerangka komponen UI PostListScreen, PostDetailScreen, rute navigasi, serta penyusunan struktur dokumentasi README.md
