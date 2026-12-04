@@ -1,70 +1,55 @@
-# TugasKu - Aplikasi Agenda Tugas Kuliah
+# Tugas Pertemuan 8 — Remote Data Challenge (REST API + Retrofit)
 
-Proyek Ujian Tengah Semester (UTS) Mata Kuliah **Pemrograman Bergerak** (3 SKS) — Program Studi Informatika, Universitas Al-Azhar Indonesia.
+Aplikasi Android berbasis **Jetpack Compose** dengan arsitektur **MVVM + Repository Pattern** untuk mengambil dan menampilkan daftar serta detail artikel (*Post*) secara *real-time* dari REST API menggunakan **Retrofit** dan **Gson Converter**.
+
+## Identitas Mahasiswa
+* **Nama:** Adham Maula Tirtasaputra
+* **NIM:** 0102524001 (Digit terakhir NIM: `1` — Tema: **Post / Artikel**)
+* **Program Studi:** Informatika — Universitas Al Azhar Indonesia
+* **Mata Kuliah:** Pemrograman Bergerak (3 SKS)
+* **Repository GitHub:** [https://github.com/adhammmaula/PB08_AdhamMaula](https://github.com/adhammmaula/PB08_AdhamMaula)
 
 ---
 
-## Identitas Mahasiswa
+## Endpoint REST API yang Digunakan
+Sumber data utama menggunakan **JSONPlaceholder** (`https://jsonplaceholder.typicode.com/`):
 
-* **Nama:** Adham Maula Tirtasaputra
-* **NIM:** 0102524001
-* **Digit Terakhir NIM:** 1
-* **Topik UTS:** Topik B — Agenda Tugas Kuliah (Aplikasi Pencatatan Tugas Kuliah)
-* **Repositori GitHub:** [https://github.com/adhammmaula/PB08_AdhamMaula](https://github.com/adhammmaula/PB08_AdhamMaula)
-
-
-## Deskripsi Aplikasi
-
-**TugasKu** adalah aplikasi Android berbasis Kotlin dan Jetpack Compose yang membantu mahasiswa mencatat, memantau, dan mengelola daftar tugas perkuliahan secara lokal. Pengguna dapat menambahkan tugas beserta nama mata kuliah dan catatan singkat, memperbarui status penyelesaian (*Belum selesai* / *Selesai*), mengubah atau menghapus data tugas, serta mengatur preferensi tampilan ringkas yang tetap tersimpan meskipun aplikasi ditutup.
+| Method | Endpoint | Deskripsi |
+| :--- | :--- | :--- |
+| `GET` | `posts` | Mengambil seluruh daftar artikel (100 item) beserta `userId`, `id`, `title`, dan `body`. |
+| `GET` | `posts/{id}` | Mengambil detail lengkap satu artikel berdasarkan parameter `id` yang dipilih pengguna. |
 
 ---
 
 ## Fitur Utama
-
-1. **Tiga Layar Utama dengan Navigation Compose:**
-   * **Layar Daftar Tugas (`DaftarTugasScreen`):** Menampilkan seluruh daftar tugas menggunakan `LazyColumn`, tombol ubah status cepat, indikator status kosong (*empty state*), serta pengaturan **Mode tampilan ringkas**.
-   * **Layar Detail Tugas (`DetailTugasScreen`):** Menampilkan rincian lengkap tugas, tombol ubah status pengerjaan, navigasi ke form edit, dan dialog konfirmasi hapus tugas.
-   * **Layar Form Tambah/Ubah (`FormTugasScreen`):** Formulir untuk menambah tugas baru atau memperbarui data tugas yang sudah ada.
-2. **Operasi CRUD & Pembaruan Status:** Mendukung Create, Read, Update, Delete, serta toggle status *Selesai / Belum selesai*.
-3. **Validasi Input:** Memastikan kolom **Nama Tugas** tidak boleh kosong sebelum disimpan dengan menampilkan pesan error yang informatif.
-4. **Manajemen State Reaktif (`ViewModel` & `StateFlow`):** Memisahkan logika bisnis dan pengelolaan state UI dari komponen Composable menggunakan `TugasViewModel` dan `TugasUiState`.
-5. **Penyimpanan Lokal Persisten (`Room Database`):** Menyimpan entitas tugas (`id`, `namaTugas`, `mataKuliah`, `catatan`, `selesai`) secara lokal menggunakan SQLite melalui Room (`Entity`, `DAO`, `Database`, dan `Repository`).
-6. **Preferensi Pengguna (`Preferences DataStore`):** Menyimpan pengaturan sakelar **Mode tampilan ringkas (ON/OFF)** agar tetap bertahan setelah aplikasi ditutup maupun dibuka kembali.
+1. **Daftar Artikel (`PostListScreen`):** Menampilkan daftar artikel dari REST API menggunakan `LazyColumn` dengan informasi nomor post, ID penulis, judul, dan ringkasan isi artikel.
+2. **Detail Artikel (`PostDetailScreen`):** Menampilkan judul lengkap, metadata (`Post ID` dan `Author ID`), serta isi lengkap artikel berdasarkan ID item yang diklik pada halaman daftar.
+3. **Manajemen UI State Lengkap:** Menangani seluruh kondisi *network request* melalui `PostUiState` dan `PostDetailUiState` (`Loading`, `Success`, `Empty`, dan `Error`).
+4. **Error Handling & Retry:** Menangkap kegagalan koneksi internet (`IOException`) maupun kesalahan respons server/endpoint (`HttpException`) tanpa membuat aplikasi *crash*, lengkap dengan tombol **Retry** dan tombol **Refresh** untuk memuat ulang data.
+5. **Arsitektur Data Layer Terpisah:** Akses jaringan diisolasi sepenuhnya pada `RetrofitClient`, `PostApiService`, dan `PostRepository` sehingga *ViewModel* dan *Composable* tidak bergantung langsung pada detail implementasi Retrofit.
 
 ---
 
-## Perangkat & Teknologi yang Digunakan
-
-* **Bahasa Pemrograman:** Kotlin (2.2.10)
-* **UI Toolkit:** Jetpack Compose & Material Design 3
-* **Arsitektur:** MVVM (Compose UI → ViewModel + StateFlow → Repository → Room & DataStore)
-* **Database Lokal:** AndroidX Room (2.7.1) dengan KSP (`2.2.10-2.0.2`)
-* **Penyimpanan Preferensi:** Jetpack DataStore Preferences (1.1.4)
-* **Navigasi:** Jetpack Navigation Compose (2.8.9)
-* **IDE & Build System:** Android Studio, Android Gradle Plugin (9.4.1), Target SDK 37, Min SDK 24
-
----
-
-## Struktur Proyek
-
+## Struktur Package
 ```text
 com.example.tugasku_adhammaula_0102524001
 ├── data
-│   ├── local
-│   │   ├── SettingsDataStore.kt   # Pengelolaan preferensi Mode tampilan ringkas (DataStore)
-│   │   ├── TugasDao.kt            # Data Access Object untuk query CRUD Room
-│   │   ├── TugasDatabase.kt       # Konfigurasi singleton Room Database
-│   │   └── TugasEntity.kt         # Definisi tabel dan entitas tugas kuliah
+│   ├── dto
+│   │   └── PostDto.kt                # Data class pemetaan respons JSON artikel
+│   ├── local                         # Penyimpanan lokal dari base project sebelumnya (Room & DataStore)
+│   ├── remote
+│   │   ├── PostApiService.kt         # Interface endpoint Retrofit (@GET posts & posts/{id})
+│   │   └── RetrofitClient.kt         # Konfigurasi instance Retrofit, Gson, & OkHttp Logging
 │   └── repository
-│       └── TugasRepository.kt     # Abstraksi sumber data antara DAO dan DataStore
+│       ├── PostRepository.kt         # Abstraksi sumber data remote untuk ViewModel
+│       └── TugasRepository.kt        # Repository lokal dari base project sebelumnya
 ├── ui
 │   ├── navigation
-│   │   └── AppNavigation.kt       # Konfigurasi NavHost antar layar Daftar, Detail, dan Form
+│   │   └── AppNavigation.kt          # Pengaturan rute Compose Navigation (posts & post_detail/{postId})
 │   ├── screens
-│   │   ├── DaftarTugasScreen.kt   # Tampilan daftar tugas, switch mode ringkas, dan empty state
-│   │   ├── DetailTugasScreen.kt   # Tampilan detail tugas, toggle status, edit, dan hapus
-│   │   └── FormTugasScreen.kt     # Form tambah/edit tugas dengan validasi input
-│   ├── theme                      # Konfigurasi warna, tipografi, dan tema Material 3
+│   │   ├── PostListScreen.kt         # Tampilan daftar artikel + penanganan state Loading/Empty/Error/Retry
+│   │   └── PostDetailScreen.kt       # Tampilan detail artikel berdasarkan ID
+│   ├── theme                         # Konfigurasi tema Material 3, warna, dan tipografi
 │   └── viewmodel
-│       └── TugasViewModel.kt      # Pengelolaan UiState (StateFlow) dan event pengguna
-└── MainActivity.kt                # Entry point aplikasi dan inisialisasi dependensi
+│       └── PostViewModel.kt          # Pengelolaan StateFlow UI State dan coroutine network call
+└── MainActivity.kt                   # Entry point utama aplikasi
