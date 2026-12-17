@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -30,6 +31,7 @@ import com.example.tugasku_adhammaula_0102524001.ui.viewmodel.PostViewModel
 fun PostListScreen(
     onPostClick: (Int) -> Unit,
     onNavigateBack: (() -> Unit)? = null,
+    onNavigateToProfile: (() -> Unit)? = null,
     viewModel: PostViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -59,6 +61,14 @@ fun PostListScreen(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Refresh Data"
                         )
+                    }
+                    if (onNavigateToProfile != null) {
+                        IconButton(onClick = onNavigateToProfile) {
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = "Profil Pengguna"
+                            )
+                        }
                     }
                 }
             )
