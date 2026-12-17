@@ -13,7 +13,7 @@ Aplikasi Android berbasis **Jetpack Compose** dengan arsitektur **MVVM + Reposit
 * **Mata Kuliah:** Pemrograman Bergerak
 * **Dosen Pengampu:** Dody
 * **Program Studi:** Informatika — Universitas Al Azhar Indonesia
-* **Repository Git:** [https://github.com/adhammmaula/PB08_AdhamMaula](https://github.com/adhammmaula/PB08_AdhamMaula)
+* **Repository Git:** [https://github.com/adhammmaula/PB10_AdhamMaula](https://github.com/adhammmaula/PB10_AdhamMaula)
 
 ---
 
