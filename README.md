@@ -1,145 +1,99 @@
-# Tugas Pertemuan 9 — Reactive Data Pipeline Challenge
-### Coroutines • Flow • StateFlow • Repository • Compose
+# Tugas Pertemuan 10 — Secure Session Challenge
+### AuthState • AuthRepository • Token/Session • Navigation Guard • Logout
 
-Aplikasi Android berbasis **Jetpack Compose** dengan arsitektur **MVVM + Repository Pattern** yang direfactor dari tugas REST API Pertemuan 8 menjadi aplikasi dengan **pipeline data asynchronous dan reactive** yang terstruktur menggunakan **Kotlin Coroutines**, **Flow**, **StateFlow**, dan **Lifecycle-aware Compose UI**.
+Aplikasi Android berbasis **Jetpack Compose** dengan arsitektur **MVVM + Repository Pattern** yang dikembangkan dari Pertemuan 9 dengan menambahkan **Authentication Gate** dan **Secure Session Architecture** terstruktur menggunakan **Kotlin Coroutines**, **StateFlow**, **Navigation Guard**, dan **Session Lifecycle Management**.
 
 ---
 
 ## 👤 Identitas Mahasiswa & Tugas
 * **Nama:** Adham Maula Tirtasaputra
 * **NIM:** 0102524001
-* **Digit Terakhir NIM:** `1` ➔ **Tema:** **Post / Artikel** (Search title + refresh)
+* **Digit Terakhir NIM:** `1` ➔ **Variasi Protected Area:** **Profile / Account** (Hanya pengguna `SignedIn` yang dapat mengkases halaman Profil & Akun)
+* **Pilihan Provider:** **Opsi A — FakeAuthProvider / Mock Session Boundary**
 * **Mata Kuliah:** Pemrograman Bergerak
 * **Dosen Pengampu:** Dody
 * **Program Studi:** Informatika — Universitas Al Azhar Indonesia
-* **Repository Git:** [https://github.com/adhammmaula/PB09_AdhamMaula](https://github.com/adhammmaula/PB09_AdhamMaula_0102524001)
+* **Repository Git:** [https://github.com/adhammmaula/PB08_AdhamMaula](https://github.com/adhammmaula/PB08_AdhamMaula)
 
 ---
 
-## 🎯 Tujuan & Refactoring Pertemuan 9
-Merefactor project REST API Pertemuan 8 dengan menempatkan Coroutines, Flow, StateFlow, ViewModel, dan Repository pada layer yang tepat dengan prinsip:
-1. **Clean Architecture Boundary:** Menjaga pemisahan layer agar UI & ViewModel tidak langsung memanggil Retrofit/DAO secara langsung.
-2. **One-Shot & Data Stream Operations:** Menyiapkan fungsi `suspend` untuk one-shot operation (`refreshPosts()`, `getPostById()`) dan `Flow` stream data (`postsFlow`).
-3. **Reactive Search Pipeline:** Menggabungkan stream pencarian dan data secara reaktif tanpa menggunakan tombol *Submit*.
-4. **Lifecycle-Aware UI:** Mengoleksi state di UI mengggunakan `collectAsStateWithLifecycle()`.
+## 🎯 Fitur & Ketentuan Pertemuan 10
+1. **AuthState Management:** `AuthState` terstruktur dengan 4 kondisi: `Loading`, `SignedOut`, `SignedIn(user: UserSession)`, dan `Error(message: String)`.
+2. **AuthRepository Boundary:** Memisahkan logika autentikasi dan penyimpanan token/sesi melalui `AuthRepository` & `DefaultAuthRepository`.
+3. **AuthViewModel:** Mengekspor `StateFlow<AuthState>` read-only untuk dikonsumsi antarmuka UI.
+4. **Root Navigation & Auth Gate:** Root NavHost memisahkan `AuthGraph` (`login`) dan `MainGraph` (`posts`, `post_detail/{postId}`, `profile`).
+5. **Protected Area Guard (Digit NIM 1):** Halaman `ProfileScreen` dilindungi guard navigasi. Akses tanpa login akan ditolak & diredirect langsung ke `login`.
+6. **Session Expiry (HTTP 401) Simulation:** Menyediakan simulasi penanganan sesi kadaluarsa 401 Unauthorized secara terisolasi tanpa memicu infinite loop.
+7. **Security Hygiene:** Tidak ada password, token, atau secret yang ditampilkan secara polos di Logcat, screenshot, atau repository Git.
 
 ---
 
-## 🏗️ Arsitektur Data Pipeline Reaktif
+## 🏗️ Arsitektur Authentication & Navigation Guard
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        COMPOSE UI LAYER                                │
-│  PostListScreen (collectAsStateWithLifecycle) / PostDetailScreen       │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ Events (onSearchQueryChange, refreshPosts)
-                                    ▼
+│                        APP ROOT NAVIGATION                             │
+│                           AppNavigation                                │
+│                     (Auth Gate & Protected Guard)                      │
+└───────────────────┬────────────────────────────────┬───────────────────┘
+                    │ SignedOut / Auth Failed        │ SignedIn
+                    ▼                                ▼
+┌───────────────────────────────────────┐┌───────────────────────────────┐
+│              AUTH GRAPH               ││          MAIN GRAPH           │
+│  AuthScreen (Sign In Form)            ││  ├── PostListScreen           │
+│                                       ││  ├── PostDetailScreen        │
+│                                       ││  └── ProfileScreen           │
+│                                       ││      (Protected Area)        │
+└───────────────────┬───────────────────┘└───────────────┬───────────────┘
+                    │                                    │
+                    └───────────────────┬────────────────┘
+                                        ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        VIEWMODEL LAYER                                 │
-│  PostViewModel (viewModelScope)                                        │
-│  ├── searchQuery (StateFlow<String>)                                  │
-│  ├── isRefreshing (StateFlow<Boolean>)                                 │
-│  └── uiState (StateFlow<PostUiState>) ◄── Reactive Pipeline (combine)  │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ Flow Data Stream & Suspend Calls
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                       REPOSITORY LAYER                                 │
-│  PostRepository                                                        │
-│  ├── postsFlow: Flow<List<PostDto>>  (Data Stream)                      │
-│  ├── refreshPosts(): suspend         (One-Shot Refresh)                 │
-│  └── getPostById(): suspend          (One-Shot Detail)                  │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ Retrofit Calls
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                     REMOTE DATA SOURCE LAYER                           │
-│  PostApiService & RetrofitClient (JSONPlaceholder API)                │
+│                        VIEWMODEL & REPOSITORY                          │
+│  AuthViewModel (authState: StateFlow<AuthState>)                       │
+│  └── DefaultAuthRepository (UserSession, Token Masking, Expiry 401)   │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 💡 Operator Flow yang Digunakan
+## ⚙️ Rincian Komponen Sesi & Keamanan
 
-Pada `PostViewModel`, pipeline pencarian dan pemrosesan data dibentuk menggunakan **5 Operator Flow**:
-
-1. **`debounce(300L)`**: Menunda emisi kata kunci pencarian selama 300 ms ketika pengguna mengetik dengan cepat (*rapid search*), mencegah pencarian berulang yang tidak perlu.
-2. **`distinctUntilChanged()`**: Mencegah pemrosesan data berulang jika kata kunci pencarian yang dipancarkan sama persis dengan emisi sebelumnya.
-3. **`combine(...)`**: Menggabungkan 4 stream data secara reaktif (`searchQuery`, `postsFlow`, `isRefreshing`, dan `errorMessage`) menjadi satu kesatuan `PostUiState`.
-4. **`catch { ... }`**: Menangkap exception yang terjadi pada pipeline tanpa menelan `CancellationException` demi menjaga kelangsungan *structured concurrency*.
-5. **`stateIn(...)`**: Mengonversi pipeline Flow dingin (*cold flow*) menjadi `StateFlow` read-only yang hangat (*hot flow*) yang terikat pada `viewModelScope`.
-
----
-
-## ⚙️ Fitur Utama & Penanganan UI State
-
-1. **Reactive Search Bar (Tanpa Tombol Submit):** Fitur pencarian reaktif pada `PostListScreen` dengan `OutlinedTextField`, icon pencarian, dan icon pembersih kata kunci (X). Filter berjalan otomatis seiring pengguna mengetik.
-2. **Lifecycle-Aware State Collection:** Pengumpulan state di seluruh *Composable* menggunakan `collectAsStateWithLifecycle()` dari `androidx.lifecycle:lifecycle-runtime-compose`.
-3. **Penanganan State Lengkap:**
-   - **`Loading` / `Refreshing`:** Menampilkan indikator pemuatan melingkar maupun linier saat data dimuat dari jaringan.
-   - **`Success`:** Menampilkan daftar artikel yang lolos filter pencarian beserta jumlah artikel yang ditemukan.
-   - **`Empty`:** Menampilkan UI khusus ketika tidak ada artikel yang cocok dengan kata kunci pencarian (dilengkapi tombol *Reset Pencarian*).
-   - **`Error` & `Retry`:** Menangkap kesalahan koneksi (`IOException`) dan HTTP error (`HttpException`) tanpa *crash*, serta menyediakan tombol **Coba Lagi (Retry)**.
-
----
-
-## 📁 Struktur Package Project
-
-```text
-com.example.tugasku_adhammaula_0102524001
-├── data
-│   ├── dto
-│   │   └── PostDto.kt                # Data model artikel JSONPlaceholder
-│   ├── local                         # Data layer lokal (Room & DataStore)
-│   ├── remote
-│   │   ├── PostApiService.kt         # Service interface Retrofit (@GET posts & posts/{id})
-│   │   └── RetrofitClient.kt         # Konfigurasi instance Retrofit & OkHttp Logging
-│   └── repository
-│       ├── PostRepository.kt         # Repository (suspend function + Flow data stream)
-│       └── TugasRepository.kt        # Repository fitur TugasKu (base project)
-├── ui
-│   ├── navigation
-│   │   └── AppNavigation.kt          # Compose Navigation (rute: "posts", "post_detail/{postId}")
-│   ├── screens
-│   │   ├── PostListScreen.kt         # Screen daftar artikel reaktif + pencarian + state
-│   │   ├── PostDetailScreen.kt       # Screen detail artikel
-│   │   ├── DaftarTugasScreen.kt      # Base screen TugasKu
-│   │   ├── DetailTugasScreen.kt      # Base screen detail TugasKu
-│   │   └── FormTugasScreen.kt        # Base screen form TugasKu
-│   ├── theme                         # Material 3 Theme, Typography, & Color
-│   └── viewmodel
-│       ├── PostViewModel.kt          # ViewModel reactive pipeline (debounce, combine, stateIn)
-│       └── TugasViewModel.kt         # ViewModel fitur TugasKu
-└── MainActivity.kt                   # Activity utama & inisialisasi ViewModel
-```
+- **UserSession (`data/auth/UserSession.kt`):** Entitas pembawa data sesi pengguna (`username`, `email`, `token`, `isExpired`).
+- **AuthRepository (`data/auth/AuthRepository.kt` & `DefaultAuthRepository.kt`):** Kontrak & implementasi penyimpan sesi terenkapsulasi.
+- **AuthViewModel (`ui/auth/AuthViewModel.kt`):** Mengelola StateFlow `authState` terikat `viewModelScope`.
+- **AuthScreen (`ui/auth/AuthScreen.kt`):** Form login aman dengan visual transformation password, tombol demo akun, dan umpan balik error.
+- **ProfileScreen (`ui/screens/ProfileScreen.kt`):** Protected Area untuk NIM digit 1, dilengkapi informasi sesi, token masking, tombol **Simulasikan Expired Session (401)**, dan tombol **Logout / Sign Out**.
 
 ---
 
 ## 🧪 Skenario Pengujian Wajib
 
-Aplikasi telah diuji dan memenuhi 6 skenario wajib:
+Aplikasi telah diuji dan memenuhi seluruh 8 skenario wajib:
 
 | No | Skenario Pengujian | Hasil Pengujian |
 | :-: | :--- | :--- |
-| 1 | **Normal** | Data 100 artikel berhasil dimuat saat aplikasi dibuka pertama kali. |
-| 2 | **Rapid Search** | Input kata kunci cepat (misal: `"sunt"`) ter-debounce 300 ms secara halus tanpa kendala lag/flicker. |
-| 3 | **Offline** | Saat jaringan dimatikan lalu di-refresh, UI berpindah ke state Error + pesan jelas dan tombol Retry. |
-| 4 | **Rotation** | Mengubah orientasi layar (Portrait ↔ Landscape) mempertahankan state pencarian & daftar artikel tanpa memicu network call ulang. |
-| 5 | **Empty State** | Mengetik query yang tidak cocok (misal: `"xyz123"`) menampilkan state Empty dan opsi *Reset Pencarian*. |
-| 6 | **Retry** | Menyalakan kembali koneksi internet dan menekan tombol *Coba Lagi (Retry)* berhasil memulihkan data artikel. |
+| 1 | **Cold Launch tanpa Sesi** | Aplikasi otomatis mengarah ke `AuthScreen` (`login`). |
+| 2 | **Sign-In Success** | Memasukkan username & password berhasil membuka `MainGraph` (Daftar Artikel & Profil). |
+| 3 | **Sign-In Error / Cancel** | Mengisi credential tidak valid atau password < 4 karakter menampilkan pesan error tanpa crash. |
+| 4 | **Akses Protected Route saat SignedOut** | Mencoba membuka rute `profile` langsung ditolak & diredirect ke `login`. |
+| 5 | **Simulasi Expired Session (401)** | Menekan *Simulasikan Session Expired (401)* di ProfileScreen memicu recovery teratur kembali ke `SignedOut` tanpa loop. |
+| 6 | **Logout / Sign Out** | Menekan tombol Logout membersihkan sesi dan mengembalikan aplikasi ke `AuthGraph`. |
+| 7 | **Rotation setelah Login** | Rotasi layar (Portrait ↔ Landscape) saat `SignedIn` menjaga konsistensi state sesi. |
+| 8 | **Security Hygiene** | Token ditampilkan tersembunyi/masked (`sec_to***`) dan tidak ada secret yang bocor. |
 
 ---
 
-## 📌 Contoh Git Commit Progress
+## 📌 Rekomendasi 6 Commit Git Progress
 
-Pengerjaan dilakukan secara bertahap dengan commit message terstruktur:
-* `refactor repository contract`
-* `add flow data stream`
-* `add viewmodel stateflow`
-* `add reactive search pipeline`
-* `handle refresh and error`
-* `test offline rotation and cleanup`
+Pengerjaan dapat didokumentasikan ke dalam 6 commit bertahap berikut:
+
+1. `add auth model and session entity` — Menambahkan `UserSession` & `AuthState` sealed interface.
+2. `add auth repository boundary and fake provider` — Menambahkan `AuthRepository` interface & `DefaultAuthRepository`.
+3. `add auth viewmodel with stateflow` — Menambahkan `AuthViewModel` yang mengekspor read-only `StateFlow<AuthState>`.
+4. `add auth screen and login form` — Membuat antarmuka `AuthScreen` dengan form login & validasi credential.
+5. `add navigation guard and auth gate` — Merefactor `AppNavigation` dengan Auth Gate (AuthGraph & MainGraph).
+6. `add profile protected area and session expiry logout` — Menambahkan protected area `ProfileScreen` (digit NIM 1), simulasi 401 session expired, dan penanganan logout.
 
 ---
 
@@ -149,10 +103,10 @@ Pengerjaan dilakukan secara bertahap dengan commit message terstruktur:
 
 * **Tool AI yang digunakan:** Google Gemini (Assist via IDE Plugin / Agent System).
 * **Bagian yang dibantu:**
-  1. Merancang pipeline operator Flow (`combine`, `debounce`, `distinctUntilChanged`, `catch`, `stateIn`) pada `PostViewModel`.
-  2. Menyusun pengumpulan state *lifecycle-aware* (`collectAsStateWithLifecycle`) pada `PostListScreen` & `PostDetailScreen`.
-  3. Menyusun laporan PDF & dokumentasi `README.md`.
+  1. Perancangan struktur `AuthState` (`Loading`, `SignedOut`, `SignedIn`, `Error`) dan `AuthRepository` boundary.
+  2. Implementasi **Auth Gate** & **Protected Navigation Guard** pada Compose Navigation `AppNavigation.kt`.
+  3. Pembuatan `ProfileScreen` sebagai area terproteksi untuk NIM digit 1 serta penyusunan dokumentasi `README.md`.
 * **Contoh Prompt:**  
-  *"Buatkan reactive data pipeline menggunakan Flow combine dan debounce untuk fitur search artikel pada PostViewModel, sertakan koleksi state dengan collectAsStateWithLifecycle di Compose UI."*
+  *"Buatkan Auth Gate navigation di Jetpack Compose dengan AuthState StateFlow, memisahkan AuthGraph dan MainGraph, serta protected route guard untuk ProfileScreen."*
 * **Perubahan Mandiri:**  
-  Menyesuaikan `PostRepository` contract, memvalidasi pemisahan layer arsitektur, menyelaraskan navigasi `AppNavigation`, serta melakukan pengujian langsung pada 6 skenario wajib.
+  Memvalidasi integrasi `DefaultAuthRepository`, menyesuaikan visual transformation password pada `AuthScreen`, memverifikasi alur simulasi 401 session expired, dan menguji 8 skenario pengujian secara mandiri.
