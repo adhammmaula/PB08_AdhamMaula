@@ -8,13 +8,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tugasku_adhammaula_0102524001.ui.viewmodel.PostDetailUiState
 import com.example.tugasku_adhammaula_0102524001.ui.viewmodel.PostViewModel
@@ -26,7 +26,7 @@ fun PostDetailScreen(
     onNavigateBack: () -> Unit,
     viewModel: PostViewModel = viewModel()
 ) {
-    val detailState by viewModel.detailUiState.collectAsState()
+    val detailState by viewModel.detailUiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(postId) {
         viewModel.loadPostDetail(postId)
